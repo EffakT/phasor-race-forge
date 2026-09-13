@@ -1,6 +1,6 @@
 # Phasor Race Track Modules
 
-A collection of reusable Phasor Lua modules for building custom Halo CE Race tracks.
+A collection of reusable Phasor Lua modules for building custom Halo Race tracks.
 
 The modules let you change things like checkpoints, player spawns, and vehicle positions at runtime, using Lua configuration instead of editing the map in Sapien, Guerilla, or a gametype editor.
 
@@ -14,9 +14,9 @@ If a map has five checkpoints, you get five checkpoints. If the map doesn't have
 
 This library is intended to remove some of those restrictions.
 
-For example, a track script can define nine checkpoint locations and have the server configure the Race data to use them, even if the original map only contained five Race checkpoints.
+For example, a track script can define thirty-two checkpoint locations and have the server configure the Race data to use them, even if the original map only contained five Race checkpoints.
 
-The same approach can be used for other parts of the scenario data, such as player spawns and placed vehicles.
+The same approach can be used for other parts of the scenario data, such as player spawns, placed vehicles, teleporters, and launch pads.
 
 Everything is configured through Lua and applied to the running server. There is no need to recompile the map, open it in Sapien, or modify the `.map` file.
 
@@ -30,6 +30,8 @@ The required offsets and structure fields have been worked out using a combinati
 * Invader's published HEK tag definitions
 * Calculating forward from known, Ghidra-confirmed structures
 * Cross-checking the resulting addresses against the running game
+
+This project targets the retail PC dedicated server (`haloded.exe`). Community CE offset lists are useful for structure layout, but their absolute addresses must not be copied without checking the module header.
 
 The modules are deliberately documented in detail. The file header for each module explains the relevant structure layout, where the offsets came from, what has been confirmed in Ghidra, and what has actually been tested on a live server.
 
@@ -45,17 +47,26 @@ Likewise, the player spawn module works with the spawn-point capacity already pr
 
 This makes the changes considerably easier to reason about and reverse.
 
-There are cases where a desired feature may not be possible through data changes alone. Vehicle type and quantity control is one example currently being investigated. If that ultimately requires modifying native game logic, it is treated as a separate and significantly riskier problem rather than something the modules will quietly patch around.
+There are cases where a desired feature may not be possible through data changes alone. Race's proximity-based vehicle selection is one example still being investigated. If that ultimately requires modifying native game logic, it is treated as a separate and significantly riskier problem rather than something the modules will quietly patch around.
 
 ## Modules
 
-| Module                    | Description                                                                                                                             |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `race-checkpoints.lua`    | Moves Race checkpoints to custom coordinates and can add or remove checkpoints by promoting or demoting netgame flags.                  |
-| `announcements.lua`       | Generic chat announcements for events such as player joins, round starts, and timed messages.                                           |
-| `checkpoint-progress.lua` | Tells players which checkpoint they need to reach next, including wrapping back to the first checkpoint after completing a lap.         |
-| `player-spawns.lua`       | Changes Race-applicable player spawn locations, including team-specific spawns and `override`/`append` modes.                           |
-| `vehicle-spawns.lua`      | Moves placed vehicle objects by changing their position and orientation. Vehicle type and quantity control is still being investigated. |
+| Module                       | Description                                                                                                                          |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `race-checkpoints.lua`       | Moves Race checkpoints to custom coordinates and can add or remove checkpoints by promoting or demoting netgame flags.               |
+| `announcements.lua`          | Generic chat announcements for events such as player joins, round starts, and timed messages.                                        |
+| `checkpoint-progress.lua`    | Tells players which checkpoint they need to reach next, including wrapping back to the first checkpoint after completing a lap.      |
+| `player-spawns.lua`          | Changes Race-applicable player spawn locations, including team-specific spawns and `override`/`append` modes.                        |
+| `vehicle-spawns.lua`         | Moves placed vehicle objects by changing their position and orientation. Type and quantity control lives in `gametype-vehicles.lua`. |
+| `gametype-vehicles.lua`      | Sets per-type vehicle counts on the loaded gametype variant.                                                                         |
+| `custom-vehicle-spawns.lua`  | Creates vehicle pads with `createobject` when a map has no native vehicle placements, or not enough of them.                         |
+| `vehicle-portals.lua`        | Moves a whole vehicle through a portal sphere. Native Race teleporters leave the vehicle behind.                                     |
+| `vehicle-flingers.lua`       | Launch pads: an occupied vehicle in a trigger sphere gets a boost, with optional teleport-then-launch and spin.                      |
+| `object-table.lua`           | Watches Halo's shared 2048-slot object table and warns when occupancy is near the cap.                                               |
+
+Checkpoint carets, portal markers, and flinger rings are on by default. They are track visuals, not a debug mode. Pickup is blocked through `OnObjectInteraction`.
+
+They occupy the same 2048-slot object table as bipeds, vehicles, weapons, and projectiles. A join can fail silently when that table is full. Type `objects` in the server console to read the live count.
 
 ## Using the modules
 
@@ -86,14 +97,18 @@ function OnNewGame(map)
 end
 ```
 
-A more complete example is included in `bg-track-1.lua`, which combines four of the modules into a single working track script.
+The complete working example is `ba-track-1.lua` (BoardingAction, track design by HR Bugz). It combines checkpoints, spawns, custom vehicles, portals, launch pads, progress messages, and the object-table monitor.
+
+`bg-track-1.lua` is a thinner Blood Gulch example using the same modules without custom vehicles, portals, or flingers.
 
 ## Status
 
 This is an active project and the modules are being added as more parts of Halo's Race-related data are understood.
 
-`race-checkpoints.lua`, `announcements.lua`, `checkpoint-progress.lua`, and `player-spawns.lua` are working.
+`race-checkpoints.lua`, `announcements.lua`, `checkpoint-progress.lua`, `player-spawns.lua`, `gametype-vehicles.lua`, `custom-vehicle-spawns.lua`, `vehicle-portals.lua`, `vehicle-flingers.lua`, and `object-table.lua` are working.
 
-`vehicle-spawns.lua` currently handles relocating placed vehicles, but work on vehicle type and quantity control is paused. The remaining question is whether Race's vehicle selection can be changed through the existing runtime data, or whether changing it would require patching native game logic.
+`vehicle-spawns.lua` currently handles relocating placed vehicles. Type and quantity control is handled separately by `gametype-vehicles.lua`. Race's proximity / spawn-all-at-once behaviour is still open.
 
-See `VEHICLE-SPAWNS-PLAN.md` for the current findings and where that investigation can be continued.
+See `scripts/modules/wip/VEHICLE_SPAWNS_PLAN.md` for the current findings and where that investigation can be continued.
+
+See `docs/MAX-RACE-CHECKPOINTS.md` for why Race hard-caps at 32 checkpoints.

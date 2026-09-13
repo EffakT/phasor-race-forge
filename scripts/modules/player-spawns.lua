@@ -38,7 +38,8 @@
             player_spawns:on_new_game(map)
         end
 
-    No other Phasor hooks are required. There is no per-player state and
+    No other Phasor hooks are required. See ba-track-1.lua for a
+    complete BoardingAction example. There is no per-player state and
     nothing to clean up between rounds.
 
     CONFIGURATION
