@@ -14,6 +14,8 @@
       - checkpoint-progress.lua
       - player-spawns.lua
       - gametype-vehicles.lua
+      - gametype-race.lua
+      - dynamic-race-laps.lua
       - custom-vehicle-spawns.lua
       - vehicle-portals.lua
       - vehicle-flingers.lua
@@ -32,6 +34,13 @@
         so Race does not also stamp variant vehicles on top
       - vehicle-spawns.lua is unused, because there is nothing to
         relocate
+
+    gametype-race.lua writes Race rules onto the loaded variant (race
+    type, timers, weapons, shields, HUD indicator, lives).
+    dynamic-race-laps.lua owns score_limit from player-count bands --
+    omit score_limit on gametype-race when both are wired. The engine
+    cap is live; client HUD is a join-time snapshot and is not pushed
+    mid-round.
 
     The only other reflexive with spare capacity was scenery. Using that
     would mean splitting the scenery array and removing existing
@@ -60,6 +69,8 @@ local CustomVehicleSpawns = dofile(getprofilepath() .. "scripts\\modules\\custom
 local VehiclePortals = dofile(getprofilepath() .. "scripts\\modules\\vehicle-portals.lua")
 local VehicleFlingers = dofile(getprofilepath() .. "scripts\\modules\\vehicle-flingers.lua")
 local ObjectTable = dofile(getprofilepath() .. "scripts\\modules\\object-table.lua")
+local GametypeRace = dofile(getprofilepath() .. "scripts\\modules\\gametype-race.lua")
+local DynamicRaceLaps = dofile(getprofilepath() .. "scripts\\modules\\dynamic-race-laps.lua")
 
 local WARTHOG_TAG_NAME = "vehicles\\warthog\\mp_warthog"
 local ROCKET_WARTHOG_TAG_NAME = "vehicles\\rwarthog\\rwarthog"
@@ -262,6 +273,28 @@ local vehicle_flingers = VehicleFlingers.new({
 
 local object_table = ObjectTable.new({})
 
+-- score_limit is omitted on purpose -- dynamic-race-laps.lua owns it.
+local gametype_race = GametypeRace.new({
+    race_type = "sequential",
+    team_scoring = "max",
+    time_limit = 1200,
+    respawn_time = 5,
+    vehicle_respawn_time = 60,
+    weapons = "human",
+    shields = true,
+    indicator = "none",
+    lives = 0,
+})
+
+local dynamic_laps = DynamicRaceLaps.new({
+    lap_limits = {
+        {min_players = 1,  max_players = 4,  lap_limit = 5},
+        {min_players = 5,  max_players = 8,  lap_limit = 10},
+        {min_players = 9,  max_players = 12, lap_limit = 15},
+        {min_players = 13, max_players = 16, lap_limit = 20},
+    },
+})
+
 ---@return number Required API version (200).
 function GetRequiredVersion()
     return 200
@@ -276,6 +309,8 @@ function OnScriptLoad(processId, game, persistent)
     progress:on_script_load()
     object_table:on_script_load()
     gametype_vehicles:on_script_load()
+    gametype_race:on_script_load()
+    dynamic_laps:on_script_load()
 end
 
 function OnScriptUnload()
@@ -285,6 +320,8 @@ function OnScriptUnload()
     object_table:on_script_unload()
     gametype_vehicles:on_script_unload()
     custom_vehicle_spawns:on_script_unload()
+    gametype_race:on_script_unload()
+    dynamic_laps:on_script_unload()
 end
 
 ---@param map string The name of the map being loaded.
@@ -298,6 +335,8 @@ function OnNewGame(map)
     vehicle_flingers:on_new_game(map)
     object_table:on_new_game(map)
     custom_vehicle_spawns:on_new_game(map)
+    gametype_race:on_new_game(map)
+    dynamic_laps:on_new_game(map)
 end
 
 ---@param player number The updating player's memory id.
@@ -331,18 +370,21 @@ function OnGameEnd(stage)
     announcer:on_game_end(stage)
     progress:on_game_end(stage)
     object_table:on_game_end(stage)
+    dynamic_laps:on_game_end(stage)
 end
 
 ---@param player number The joining player's memory id.
 function OnPlayerJoin(player)
     announcer:on_player_join(player)
     progress:on_player_join(player)
+    dynamic_laps:on_player_join(player)
 end
 
 ---@param player number
 function OnPlayerLeave(player)
     progress:on_player_leave(player)
     vehicle_portals:on_player_leave(player)
+    dynamic_laps:on_player_leave(player)
 end
 
 ---@param player number The chatting player's memory id.

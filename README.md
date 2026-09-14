@@ -59,6 +59,8 @@ There are cases where a desired feature may not be possible through data changes
 | `player-spawns.lua`          | Changes Race-applicable player spawn locations, including team-specific spawns and `override`/`append` modes.                        |
 | `vehicle-spawns.lua`         | Moves placed vehicle objects by changing their position and orientation. Type and quantity control lives in `gametype-vehicles.lua`. |
 | `gametype-vehicles.lua`      | Sets per-type vehicle counts on the loaded gametype variant.                                                                         |
+| `gametype-race.lua`          | Writes Race rules onto the loaded variant: race type, lap limit, team scoring, timers, weapons, shields, HUD indicator, lives.       |
+| `dynamic-race-laps.lua`      | Sets the live server lap cap from player-count bands. Does not push the networked HUD copy; chat/whisper is the client signal.       |
 | `custom-vehicle-spawns.lua`  | Creates vehicle pads with `createobject` when a map has no native vehicle placements, or not enough of them.                         |
 | `vehicle-portals.lua`        | Moves a whole vehicle through a portal sphere. Native Race teleporters leave the vehicle behind.                                     |
 | `vehicle-flingers.lua`       | Launch pads: an occupied vehicle in a trigger sphere gets a boost, with optional teleport-then-launch and spin.                      |
@@ -97,7 +99,9 @@ function OnNewGame(map)
 end
 ```
 
-The complete working example is `ba-track-1.lua` (BoardingAction, track design by HR Bugz). It combines checkpoints, spawns, custom vehicles, portals, launch pads, progress messages, and the object-table monitor.
+The complete working example is `ba-track-1.lua` (BoardingAction, track design by HR Bugz). It combines checkpoints, spawns, custom vehicles, portals, launch pads, progress messages, Race variant settings, dynamic lap bands, and the object-table monitor.
+
+If a track uses both `gametype-race.lua` and `dynamic-race-laps.lua`, omit `score_limit` on `gametype-race` so the lap-band module owns that field.
 
 `bg-track-1.lua` is a thinner Blood Gulch example using the same modules without custom vehicles, portals, or flingers.
 
@@ -105,7 +109,7 @@ The complete working example is `ba-track-1.lua` (BoardingAction, track design b
 
 This is an active project and the modules are being added as more parts of Halo's Race-related data are understood.
 
-`race-checkpoints.lua`, `announcements.lua`, `checkpoint-progress.lua`, `player-spawns.lua`, `gametype-vehicles.lua`, `custom-vehicle-spawns.lua`, `vehicle-portals.lua`, `vehicle-flingers.lua`, and `object-table.lua` are working.
+`race-checkpoints.lua`, `announcements.lua`, `checkpoint-progress.lua`, `player-spawns.lua`, `gametype-vehicles.lua`, `gametype-race.lua`, `dynamic-race-laps.lua`, `custom-vehicle-spawns.lua`, `vehicle-portals.lua`, `vehicle-flingers.lua`, and `object-table.lua` are working.
 
 `vehicle-spawns.lua` currently handles relocating placed vehicles. Type and quantity control is handled separately by `gametype-vehicles.lua`. Race's proximity / spawn-all-at-once behaviour is still open.
 
