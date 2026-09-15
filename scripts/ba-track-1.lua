@@ -21,6 +21,7 @@
       - vehicle-flingers.lua
       - object-table.lua
       - track-host.lua
+      - fall-damage-toggle.lua
 
     Each module is independent, so this script only needs to configure
     them and host:add each instance. TrackHost writes the Phasor
@@ -57,6 +58,12 @@
     teleports an occupied vehicle straight up, then launches it outward
     with a spin.
 
+    fall-damage-toggle.lua blocks globals\distance except at or below
+    deathplane_z, so a fall off A-Lower still kills. globals\falling
+    is left enabled so landing still stings. Do not also load the
+    standalone scripts/fall-damage-toggle.lua while this track is
+    running.
+
     See bg-track-1.lua for a thinner Blood Gulch example that uses the
     same modules without custom vehicles, portals, or flingers.
 ]]
@@ -72,6 +79,7 @@ local VehicleFlingers = dofile(getprofilepath() .. "scripts\\modules\\vehicle-fl
 local ObjectTable = dofile(getprofilepath() .. "scripts\\modules\\object-table.lua")
 local GametypeRace = dofile(getprofilepath() .. "scripts\\modules\\gametype-race.lua")
 local DynamicRaceLaps = dofile(getprofilepath() .. "scripts\\modules\\dynamic-race-laps.lua")
+local FallDamageToggle = dofile(getprofilepath() .. "scripts\\modules\\fall-damage-toggle.lua")
 local TrackHost = dofile(getprofilepath() .. "scripts\\modules\\track-host.lua")
 
 local WARTHOG_TAG_NAME = "vehicles\\warthog\\mp_warthog"
@@ -297,6 +305,13 @@ local dynamic_laps = DynamicRaceLaps.new({
     },
 })
 
+-- Blocks lethal fall/distance damage above A-Lower. deathplane_z is just
+-- under that deck (nav z ~47.45). tag_names defaults to globals\distance
+-- only, so landing still stings.
+local fall_damage = FallDamageToggle.new({
+    deathplane_z = 47,
+})
+
 -- Add order is dispatch order. Same sequence as the previous OnNewGame
 -- list: custom vehicles last among the vehicle work, then race/laps.
 -- Missing methods are skipped, so player-spawns.lua does not need an
@@ -313,6 +328,7 @@ host:add(object_table)
 host:add(custom_vehicle_spawns)
 host:add(gametype_race)
 host:add(dynamic_laps)
+host:add(fall_damage)
 host:bind()
 
 ---@return number Required API version (200).

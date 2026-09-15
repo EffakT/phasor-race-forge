@@ -66,6 +66,7 @@ There are cases where a desired feature may not be possible through data changes
 | `vehicle-flingers.lua`       | Launch pads: an occupied vehicle in a trigger sphere gets a boost, with optional teleport-then-launch and spin.                      |
 | `object-table.lua`           | Watches Halo's shared 2048-slot object table and warns when occupancy is near the cap.                                               |
 | `track-host.lua`             | Fans one script's Phasor callbacks out to several module instances so tracks do not write hook bodies.                               |
+| `fall-damage-toggle.lua`     | Blocks fall/distance damage except below a configurable deathplane Z, so an off-map fall can still kill.                             |
 
 Checkpoint carets, portal markers, and flinger rings are on by default. They are track visuals, not a debug mode. Pickup is blocked through `OnObjectInteraction`.
 
@@ -105,7 +106,7 @@ end
 
 Add order is dispatch order. Missing methods are skipped, so you do not have to wire every hook by hand. See `ba-track-1.lua` for the full add list.
 
-The complete working example is `ba-track-1.lua` (BoardingAction, track design by HR Bugz). It combines checkpoints, spawns, custom vehicles, portals, launch pads, progress messages, Race variant settings, dynamic lap bands, and the object-table monitor.
+The complete working example is `ba-track-1.lua` (BoardingAction, track design by HR Bugz). It combines checkpoints, spawns, custom vehicles, portals, launch pads, progress messages, Race variant settings, dynamic lap bands, fall-damage toggle, and the object-table monitor.
 
 If a track uses both `gametype-race.lua` and `dynamic-race-laps.lua`, omit `score_limit` on `gametype-race` so the lap-band module owns that field.
 
@@ -115,7 +116,7 @@ If a track uses both `gametype-race.lua` and `dynamic-race-laps.lua`, omit `scor
 
 This is an active project and the modules are being added as more parts of Halo's Race-related data are understood.
 
-`race-checkpoints.lua`, `announcements.lua`, `checkpoint-progress.lua`, `player-spawns.lua`, `gametype-vehicles.lua`, `gametype-race.lua`, `dynamic-race-laps.lua`, `custom-vehicle-spawns.lua`, `vehicle-portals.lua`, `vehicle-flingers.lua`, `object-table.lua`, and `track-host.lua` are working.
+`race-checkpoints.lua`, `announcements.lua`, `checkpoint-progress.lua`, `player-spawns.lua`, `gametype-vehicles.lua`, `gametype-race.lua`, `dynamic-race-laps.lua`, `custom-vehicle-spawns.lua`, `vehicle-portals.lua`, `vehicle-flingers.lua`, `object-table.lua`, `track-host.lua`, and `fall-damage-toggle.lua` are working.
 
 `vehicle-spawns.lua` currently handles relocating placed vehicles. Type and quantity control is handled separately by `gametype-vehicles.lua`. Race's proximity / spawn-all-at-once behaviour is still open.
 
