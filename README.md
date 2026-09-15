@@ -65,6 +65,7 @@ There are cases where a desired feature may not be possible through data changes
 | `vehicle-portals.lua`        | Moves a whole vehicle through a portal sphere. Native Race teleporters leave the vehicle behind.                                     |
 | `vehicle-flingers.lua`       | Launch pads: an occupied vehicle in a trigger sphere gets a boost, with optional teleport-then-launch and spin.                      |
 | `object-table.lua`           | Watches Halo's shared 2048-slot object table and warns when occupancy is near the cap.                                               |
+| `track-host.lua`             | Fans one script's Phasor callbacks out to several module instances so tracks do not write hook bodies.                               |
 
 Checkpoint carets, portal markers, and flinger rings are on by default. They are track visuals, not a debug mode. Pickup is blocked through `OnObjectInteraction`.
 
@@ -74,13 +75,16 @@ They occupy the same 2048-slot object table as bipeds, vehicles, weapons, and pr
 
 The modules are intended to be used from a per-track script.
 
-Each module is independent and doesn't require the others. A track can load whichever modules it needs, configure them with the track's data, and then forward the relevant Phasor lifecycle callbacks to them.
+Each module is independent and doesn't require the others. A track can load whichever modules it needs, configure them with the track's data, then `host:add` each instance and `host:bind()`. TrackHost writes the Phasor globals. `GetRequiredVersion` stays in the track file.
 
 For example:
 
 ```lua
 local RaceCheckpoints = dofile(
     getprofilepath() .. "scripts\\modules\\race-checkpoints.lua"
+)
+local TrackHost = dofile(
+    getprofilepath() .. "scripts\\modules\\track-host.lua"
 )
 
 local track = RaceCheckpoints.new({
@@ -90,14 +94,16 @@ local track = RaceCheckpoints.new({
     },
 })
 
+local host = TrackHost.new()
+host:add(track)
+host:bind()
+
 function GetRequiredVersion()
     return 200
 end
-
-function OnNewGame(map)
-    track:on_new_game(map)
-end
 ```
+
+Add order is dispatch order. Missing methods are skipped, so you do not have to wire every hook by hand. See `ba-track-1.lua` for the full add list.
 
 The complete working example is `ba-track-1.lua` (BoardingAction, track design by HR Bugz). It combines checkpoints, spawns, custom vehicles, portals, launch pads, progress messages, Race variant settings, dynamic lap bands, and the object-table monitor.
 
@@ -109,7 +115,7 @@ If a track uses both `gametype-race.lua` and `dynamic-race-laps.lua`, omit `scor
 
 This is an active project and the modules are being added as more parts of Halo's Race-related data are understood.
 
-`race-checkpoints.lua`, `announcements.lua`, `checkpoint-progress.lua`, `player-spawns.lua`, `gametype-vehicles.lua`, `gametype-race.lua`, `dynamic-race-laps.lua`, `custom-vehicle-spawns.lua`, `vehicle-portals.lua`, `vehicle-flingers.lua`, and `object-table.lua` are working.
+`race-checkpoints.lua`, `announcements.lua`, `checkpoint-progress.lua`, `player-spawns.lua`, `gametype-vehicles.lua`, `gametype-race.lua`, `dynamic-race-laps.lua`, `custom-vehicle-spawns.lua`, `vehicle-portals.lua`, `vehicle-flingers.lua`, `object-table.lua`, and `track-host.lua` are working.
 
 `vehicle-spawns.lua` currently handles relocating placed vehicles. Type and quantity control is handled separately by `gametype-vehicles.lua`. Race's proximity / spawn-all-at-once behaviour is still open.
 

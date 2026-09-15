@@ -12,10 +12,11 @@
       - checkpoint-progress.lua
       - player-spawns.lua
       - object-table.lua
+      - track-host.lua
 
     Each module is independent, so this script only needs to configure
-    them and forward the Phasor callbacks they use. See the individual
-    module headers for how each one works.
+    them and host:add each instance. TrackHost writes the Phasor
+    globals. See the individual module headers for how each one works.
 
     vehicle-spawns.lua is currently disabled. Relocating placements
     works, but this track does not yet have a vehicle layout to apply.
@@ -30,6 +31,7 @@ local Announcements = dofile(getprofilepath() .. "scripts\\modules\\announcement
 local CheckpointProgress = dofile(getprofilepath() .. "scripts\\modules\\checkpoint-progress.lua")
 local PlayerSpawns = dofile(getprofilepath() .. "scripts\\modules\\player-spawns.lua")
 local ObjectTable = dofile(getprofilepath() .. "scripts\\modules\\object-table.lua")
+local TrackHost = dofile(getprofilepath() .. "scripts\\modules\\track-host.lua")
 -- local VehicleSpawns = dofile(getprofilepath() .. "scripts\\modules\\vehicle-spawns.lua")
 
 local nav_points = {
@@ -111,84 +113,16 @@ local player_spawns = PlayerSpawns.new({
 --     debug_log = true,
 -- })
 
+-- player_spawns is configured but not added -- applying that layout is
+-- still commented out. vehicle_spawns is disabled the same way.
+local host = TrackHost.new()
+host:add(track)
+host:add(announcer)
+host:add(progress)
+host:add(object_table)
+host:bind()
+
 ---@return number Required API version (200).
 function GetRequiredVersion()
     return 200
-end
-
----@param processId number The process ID of the server.
----@param game string The game being played ("PC" or "CE").
----@param persistent boolean True if the script is persistent.
-function OnScriptLoad(processId, game, persistent)
-    track:on_script_load()
-    announcer:on_script_load()
-    progress:on_script_load()
-    object_table:on_script_load()
-end
-
-function OnScriptUnload()
-    track:on_script_unload()
-    announcer:on_script_unload()
-    progress:on_script_unload()
-    object_table:on_script_unload()
-end
-
----@param map string The name of the map being loaded.
-function OnNewGame(map)
-    track:on_new_game(map)
-    announcer:on_new_game(map)
-    progress:on_new_game(map)
-    object_table:on_new_game(map)
-    -- player_spawns:on_new_game(map)
-    -- vehicle_spawns:on_new_game(map)
-end
-
----@param player number The interacting player's memory id.
----@param objid number The object being interacted with.
----@param mapid number The object's tag id.
----@return boolean|nil Return false to block picking up track markers, or nil to leave the interaction unchanged.
-function OnObjectInteraction(player, objid, mapid)
-    if track:on_object_interaction(player, objid, mapid) == false then
-        return false
-    end
-
-    return progress:on_object_interaction(player, objid, mapid)
-end
-
----@param stage number 1 = game just ended, 2 = carnage report, 3 = players may quit.
-function OnGameEnd(stage)
-    announcer:on_game_end(stage)
-    progress:on_game_end(stage)
-    object_table:on_game_end(stage)
-end
-
----@param player number The joining player's memory id.
-function OnPlayerJoin(player)
-    announcer:on_player_join(player)
-    progress:on_player_join(player)
-end
-
----@param player number
-function OnPlayerLeave(player)
-    progress:on_player_leave(player)
-end
-
----@param player number The chatting player's memory id.
----@param chat_type number 0 = Global, 1 = Team, 2 = Vehicle.
----@param message string The chat message.
----@return boolean|nil Return false to hide the "navs"/"nav" command, or nil to leave the message unchanged.
-function OnServerChat(player, chat_type, message)
-    local hide_navs = track:on_server_chat(player, chat_type, message) == false
-    local hide_nav = progress:on_server_chat(player, chat_type, message) == false
-
-    if hide_navs or hide_nav then
-        return false
-    end
-end
-
----@param player number|nil nil when typed in the dedicated-server console.
----@param command string
----@return boolean|nil Return false to consume the "objects" command.
-function OnServerCommand(player, command)
-    return object_table:on_server_command(player, command)
 end
